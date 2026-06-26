@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RestoBill – Restaurant Billing Software</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🍽️</div>
+    <div class="logo-text">
+      <span class="logo-title">RestoBill</span>
+      <span class="logo-sub">Restaurant POS</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-page="billing" onclick="showPage('billing',this)">
+      <span class="nav-icon">🧾</span><span>New Order</span>
+    </a>
+    <a href="#" class="nav-item" data-page="orders" onclick="showPage('orders',this)">
+      <span class="nav-icon">📋</span><span>Order History</span>
+    </a>
+    <a href="#" class="nav-item" data-page="menu" onclick="showPage('menu',this)">
+      <span class="nav-icon">🍕</span><span>Menu Manager</span>
+    </a>
+    <a href="#" class="nav-item" data-page="dashboard" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">📊</span><span>Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" data-page="settings" onclick="showPage('settings',this)">
+      <span class="nav-icon">⚙️</span><span>Settings</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="time-display" id="timeDisplay"></div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="page-title" id="pageTitle">New Order</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="badge-info">Table: <strong id="currentTableBadge">—</strong></div>
+      <div class="badge-info">Items: <strong id="cartCountBadge">0</strong></div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: BILLING ======================== -->
+  <div class="page active" id="page-billing">
+    <div class="billing-layout">
+
+      <!-- LEFT: Menu Panel -->
+      <div class="menu-panel">
+        <div class="panel-header">
+          <input class="search-box" id="menuSearch" type="text" placeholder="🔍 Search menu items…" oninput="filterMenu()"/>
+          <div class="category-tabs" id="categoryTabs"></div>
+        </div>
+        <div class="menu-grid" id="menuGrid"></div>
+      </div>
+
+      <!-- RIGHT: Cart Panel -->
+      <div class="cart-panel">
+        <div class="cart-header">
+          <h2>Current Order</h2>
+          <div class="table-selector">
+            <label>Table</label>
+            <select id="tableSelect" onchange="updateTableBadge()">
+              <option value="">—Select—</option>
+              <option value="T1">Table 1</option><option value="T2">Table 2</option>
+              <option value="T3">Table 3</option><option value="T4">Table 4</option>
+              <option value="T5">Table 5</option><option value="T6">Table 6</option>
+              <option value="T7">Table 7</option><option value="T8">Table 8</option>
+              <option value="Takeaway">Takeaway</option><option value="Delivery">Delivery</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cart-items" id="cartItems">
+          <div class="empty-cart">
+            <div class="empty-icon">🛒</div>
+            <p>No items added yet</p>
+          </div>
+        </div>
+
+        <div class="cart-summary">
+          <div class="summary-row"><span>Subtotal</span><span id="subtotal">₹0.00</span></div>
+          <div class="summary-row discount-row">
+            <span>Discount</span>
+            <div class="discount-input">
+              <input type="number" id="discountVal" value="0" min="0" max="100" oninput="recalc()"/>
+              <select id="discountType" onchange="recalc()">
+                <option value="pct">%</option>
+                <option value="flat">₹</option>
+              </select>
+            </div>
+          </div>
+          <div class="summary-row"><span>Tax (GST 5%)</span><span id="taxAmount">₹0.00</span></div>
+          <div class="summary-row total-row"><span>Total</span><span id="totalAmount">₹0.00</span></div>
+
+          <div class="payment-section">
+            <label>Payment Mode</label>
+            <div class="pay-modes">
+              <button class="pay-btn active" id="pay-cash" onclick="setPayMode('Cash',this)">💵 Cash</button>
+              <button class="pay-btn" id="pay-card" onclick="setPayMode('Card',this)">💳 Card</button>
+              <button class="pay-btn" id="pay-upi" onclick="setPayMode('UPI',this)">📱 UPI</button>
+            </div>
+          </div>
+
+          <div class="cart-actions">
+            <button class="btn-secondary" onclick="clearCart()">🗑️ Clear</button>
+            <button class="btn-primary" onclick="generateBill()">🧾 Generate Bill</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: ORDERS ======================== -->
+  <div class="page" id="page-orders">
+    <div class="page-content">
+      <div class="orders-toolbar">
+        <input type="text" class="search-box" id="orderSearch" placeholder="🔍 Search by bill no or table…" oninput="filterOrders()"/>
+        <button class="btn-secondary" onclick="exportCSV()">⬇️ Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="ordersTable">
+          <thead>
+            <tr>
+              <th>Bill #</th><th>Table</th><th>Items</th><th>Subtotal</th>
+              <th>Discount</th><th>Tax</th><th>Total</th><th>Payment</th><th>Date & Time</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+        <div class="empty-state" id="ordersEmpty">No orders yet. Start billing!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: MENU MANAGER ======================== -->
+  <div class="page" id="page-menu">
+    <div class="page-content">
+      <div class="menu-manager-header">
+        <h2>Menu Items</h2>
+        <button class="btn-primary" onclick="openItemModal()">+ Add Item</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="menuTable">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Category</th><th>Price (₹)</th><th>Available</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="menuBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: DASHBOARD ======================== -->
+  <div class="page" id="page-dashboard">
+    <div class="page-content">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-info"><span class="stat-label">Today's Revenue</span><span class="stat-value" id="stat-revenue">₹0</span></div></div>
+        <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-info"><span class="stat-label">Orders Today</span><span class="stat-value" id="stat-orders">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon">🍽️</div><div class="stat-info"><span class="stat-label">Avg Order Value</span><span class="stat-value" id="stat-avg">₹0</span></div></div>
+        <div class="stat-card"><div class="stat-icon">🏆</div><div class="stat-info"><span class="stat-label">Top Item Today</span><span class="stat-value" id="stat-top" style="font-size:1rem">—</span></div></div>
+      </div>
+      <div class="dash-bottom">
+        <div class="dash-card">
+          <h3>Recent Orders</h3>
+          <div id="recentOrdersList" class="recent-list"></div>
+        </div>
+        <div class="dash-card">
+          <h3>Top Selling Items</h3>
+          <div id="topItemsList" class="top-items-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: SETTINGS ======================== -->
+  <div class="page" id="page-settings">
+    <div class="page-content settings-content">
+      <div class="settings-card">
+        <h3>Restaurant Info</h3>
+        <div class="form-group"><label>Restaurant Name</label><input type="text" id="set-name" placeholder="My Restaurant"/></div>
+        <div class="form-group"><label>Address</label><input type="text" id="set-address" placeholder="123 Food Street, City"/></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="set-phone" placeholder="+91 98765 43210"/></div>
+        <div class="form-group"><label>GSTIN</label><input type="text" id="set-gstin" placeholder="22AAAAA0000A1Z5"/></div>
+        <div class="form-group"><label>GST Rate (%)</label><input type="number" id="set-gst" value="5" min="0" max="28"/></div>
+        <div class="form-group"><label>Footer Message</label><input type="text" id="set-footer" placeholder="Thank you for dining with us!"/></div>
+        <button class="btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== BILL MODAL ==================== -->
+<div class="modal-overlay" id="billModal">
+  <div class="modal bill-modal">
+    <div class="bill-print" id="billPrint">
+      <div class="bill-header">
+        <h2 id="bill-res-name">My Restaurant</h2>
+        <p id="bill-res-address"></p>
+        <p id="bill-res-phone"></p>
+        <p id="bill-res-gstin"></p>
+        <hr/>
+        <div class="bill-meta">
+          <span>Bill #: <strong id="bill-no"></strong></span>
+          <span>Date: <strong id="bill-date"></strong></span>
+        </div>
+        <div class="bill-meta">
+          <span>Table: <strong id="bill-table"></strong></span>
+          <span>Payment: <strong id="bill-payment"></strong></span>
+        </div>
+        <hr/>
+      </div>
+      <table class="bill-items-table">
+        <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+        <tbody id="bill-items-body"></tbody>
+      </table>
+      <hr/>
+      <div class="bill-totals">
+        <div class="bill-total-row"><span>Subtotal</span><span id="bill-subtotal"></span></div>
+        <div class="bill-total-row"><span id="bill-disc-label">Discount</span><span id="bill-discount"></span></div>
+        <div class="bill-total-row"><span id="bill-tax-label">GST</span><span id="bill-tax"></span></div>
+        <div class="bill-total-row bill-grand-total"><span>TOTAL</span><span id="bill-total"></span></div>
+      </div>
+      <hr/>
+      <p class="bill-footer" id="bill-footer-msg">Thank you for dining with us!</p>
+    </div>
+    <div class="modal-actions no-print">
+      <button class="btn-secondary" onclick="closeModal('billModal')">✖ Close</button>
+      <button class="btn-primary" onclick="printBill()">🖨️ Print Bill</button>
+      <button class="btn-success" onclick="saveBillAndClose()">✅ Save & New Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ITEM MODAL ==================== -->
+<div class="modal-overlay" id="itemModal">
+  <div class="modal item-modal">
+    <h2 id="itemModalTitle">Add Menu Item</h2>
+    <div class="form-group"><label>Item Name</label><input type="text" id="item-name" placeholder="e.g. Butter Chicken"/></div>
+    <div class="form-group"><label>Category</label>
+      <input type="text" id="item-category" list="categoryList" placeholder="e.g. Main Course"/>
+      <datalist id="categoryList"></datalist>
+    </div>
+    <div class="form-group"><label>Price (₹)</label><input type="number" id="item-price" placeholder="e.g. 250" min="0"/></div>
+    <div class="form-group check-group">
+      <label><input type="checkbox" id="item-available" checked/> Available</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('itemModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveItem()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
